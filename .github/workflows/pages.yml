@@ -1,0 +1,54 @@
+name: Build & deploy slides to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build slides with Marp
+        run: |
+          mkdir -p _site
+          cp -r assets _site/assets
+          npx --yes @marp-team/marp-cli@latest \
+            slides_1CIEL_IR_rentree2026.md \
+            --html \
+            --allow-local-files \
+            -o _site/index.html
+
+      - name: Build PDF
+        run: |
+          npx --yes @marp-team/marp-cli@latest \
+            slides_1CIEL_IR_rentree2026.md \
+            --html \
+            --allow-local-files \
+            --pdf \
+            -o _site/slides_1CIEL_IR_rentree2026.pdf
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
